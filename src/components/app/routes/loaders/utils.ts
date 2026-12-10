@@ -311,10 +311,11 @@ const validateFormState = async ({
   return { valid: true };
 };
 
+/** Stores the SSP product matching productKey and returns it (undefined if no match). */
 const hydrateEssentialsProduct = (
   allSspProducts: SspProduct[],
   productKey: string | null,
-): void => {
+): SspProduct | undefined => {
   const resolvedProductKey = productKey || '';
   const selectedProduct = resolveEssentialsProduct(
     allSspProducts,
@@ -329,6 +330,7 @@ const hydrateEssentialsProduct = (
       checkoutFormStore.getState().setProductLookupKey(selectedProduct.lookupKey);
     }
   }
+  return selectedProduct;
 };
 
 export {
