@@ -576,6 +576,9 @@ export const EssentialsPageRoute = {
   BillingDetailsSuccess: `/essentials/${EssentialsStepKey.BillingDetails}/${CheckoutSubstepKey.Success}`,
 } as const;
 
+// Marketing page where users choose a subscription plan before starting checkout
+export const COMPARE_SUBSCRIPTION_PLANS_URL = 'https://business.edx.org/course-library-compare-plans/';
+
 // NEW PAGE DETAILS - Essentials flow
 export const EssentialsPageDetails = {
   AcademicSelection: {

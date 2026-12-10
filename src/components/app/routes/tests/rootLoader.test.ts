@@ -54,9 +54,15 @@ jest.mock('@edx/frontend-platform/auth', () => ({
 }));
 
 // Mock the checkout form store used by the loader to persist lookup keys
+const mockSetIsEssentialsProductInvalid = jest.fn();
 jest.mock('@/hooks/useCheckoutFormStore', () => {
   const mockedCheckoutFormStore = {
-    getState: jest.fn(() => ({ productLookupKey: null, formData: {}, setProductLookupKey: jest.fn() })),
+    getState: jest.fn(() => ({
+      productLookupKey: null,
+      formData: {},
+      setProductLookupKey: jest.fn(),
+      setIsEssentialsProductInvalid: mockSetIsEssentialsProductInvalid,
+    })),
     setState: jest.fn(),
     setProductLookupKey: jest.fn(),
     setFormData: jest.fn(),
@@ -333,6 +339,7 @@ describe('makeRootLoader (rootLoader) tests', () => {
     (checkoutFormStore.getState as jest.Mock).mockReturnValue({
       productLookupKey: ESSENTIALS_LOOKUP_KEY,
       setProductLookupKey: jest.fn(),
+      setIsEssentialsProductInvalid: mockSetIsEssentialsProductInvalid,
       formData: {},
     });
 
@@ -615,6 +622,159 @@ describe('makeRootLoader (rootLoader) tests', () => {
       } as any);
 
       expect(sessionStorage.getItem('isEssentials')).toBe('true');
+    });
+  });
+
+  describe('Essentials product validation', () => {
+    const INVALID_PRODUCT_KEY = 'essentials_foo';
+    const validProduct = { slug: 'ai-academy-yearly', name: 'AI', lookupKey: ESSENTIALS_LOOKUP_KEY };
+
+    const mockStoreState = (formData = {}) => {
+      (checkoutFormStore.getState as jest.Mock).mockReturnValue({
+        productLookupKey: null,
+        formData,
+        setProductLookupKey: jest.fn(),
+        setIsEssentialsProductInvalid: mockSetIsEssentialsProductInvalid,
+      });
+    };
+
+    const runLoader = (path: string) => makeRootLoader(queryClient)({ request: makeRequest(path) } as any);
+
+    beforeEach(() => {
+      (authMod.getAuthenticatedUser as jest.Mock).mockReturnValue(null);
+      (getConfig as jest.Mock).mockReturnValue({
+        FEATURE_SELF_SERVICE_PURCHASING: true,
+        FEATURE_SELF_SERVICE_PURCHASING_KEY: null,
+        FEATURE_SELF_SERVICE_ESSENTIALS: true,
+        FEATURE_SELF_SERVICE_ESSENTIALS_KEY: null,
+        FEATURE_SELF_SERVICE_SITE_KEY: null,
+      });
+      (hydrateEssentialsProduct as jest.Mock).mockReturnValue(undefined);
+      mockStoreState();
+    });
+
+    it('flags an invalid product_key on Essentials Plan Details without redirecting', async () => {
+      const result = await runLoader(`${EssentialsPageRoute.PlanDetails}?product_key=${INVALID_PRODUCT_KEY}`);
+
+      expect(hydrateEssentialsProduct).toHaveBeenCalledWith([], INVALID_PRODUCT_KEY);
+      expect(mockSetIsEssentialsProductInvalid).toHaveBeenCalledWith(true);
+      expect(result).toBeNull();
+    });
+
+    it('flags an empty product_key on Essentials Plan Details', async () => {
+      await runLoader(`${EssentialsPageRoute.PlanDetails}?product_key=`);
+
+      expect(hydrateEssentialsProduct).not.toHaveBeenCalled();
+      expect(mockSetIsEssentialsProductInvalid).toHaveBeenCalledWith(true);
+    });
+
+    it('flags a missing product_key when there is no intent product or previously selected product', async () => {
+      await runLoader(EssentialsPageRoute.PlanDetails);
+
+      expect(mockSetIsEssentialsProductInvalid).toHaveBeenCalledWith(true);
+    });
+
+    it('does not flag a product_key that resolves to an SSP product', async () => {
+      (hydrateEssentialsProduct as jest.Mock).mockReturnValue(validProduct);
+
+      await runLoader(`${EssentialsPageRoute.PlanDetails}?product_key=${ESSENTIALS_LOOKUP_KEY}`);
+
+      expect(mockSetIsEssentialsProductInvalid).toHaveBeenCalledWith(false);
+    });
+
+    it('does not flag a missing product_key when a product was selected earlier in the session', async () => {
+      mockStoreState({ AcademySelection: { selectedProduct: validProduct } });
+
+      const result = await runLoader(`${EssentialsPageRoute.PlanDetails}/login`);
+
+      expect(mockSetIsEssentialsProductInvalid).toHaveBeenCalledWith(false);
+      expect(result).toBeNull();
+    });
+
+    it('flags an invalid product_key even when a product was selected earlier in the session', async () => {
+      mockStoreState({ AcademySelection: { selectedProduct: validProduct } });
+
+      await runLoader(`${EssentialsPageRoute.PlanDetails}?product_key=${INVALID_PRODUCT_KEY}`);
+
+      expect(mockSetIsEssentialsProductInvalid).toHaveBeenCalledWith(true);
+    });
+
+    it('falls back to the checkout intent product when product_key is absent', async () => {
+      (authMod.getAuthenticatedUser as jest.Mock).mockReturnValue({ userId: 1, username: 'alice' });
+      ensureSpy.mockImplementation((queryOptions: any) => Promise.resolve(
+        queryOptions?.queryKey?.[0] === 'ssp-products'
+          ? { data: [validProduct] }
+          : { checkoutIntent: { state: 'requires_payment', sspProduct: 'ai-academy-yearly' } },
+      ));
+      (hydrateEssentialsProduct as jest.Mock).mockReturnValue(validProduct);
+
+      const result = await runLoader(EssentialsPageRoute.AccountDetails);
+
+      expect(hydrateEssentialsProduct).toHaveBeenCalledWith([validProduct], 'ai-academy-yearly');
+      expect(mockSetIsEssentialsProductInvalid).toHaveBeenCalledWith(false);
+      expect(result).toBeNull();
+    });
+
+    it('redirects other Essentials steps to Plan Details, keeping the query string', async () => {
+      (authMod.getAuthenticatedUser as jest.Mock).mockReturnValue({ userId: 1, username: 'alice' });
+
+      const result = await runLoader(`${EssentialsPageRoute.AccountDetails}?product_key=${INVALID_PRODUCT_KEY}`) as any;
+
+      expect(result.status).toBe(302);
+      expect(result.headers.get('Location')).toBe(
+        `${EssentialsPageRoute.PlanDetails}?product_key=${INVALID_PRODUCT_KEY}`,
+      );
+    });
+
+    it('redirects unauthenticated users on the Essentials base path to Plan Details', async () => {
+      const result = await runLoader(`${EssentialsPageRoute.Base}?product_key=${INVALID_PRODUCT_KEY}`) as any;
+
+      expect(result.headers.get('Location')).toBe(
+        `${EssentialsPageRoute.PlanDetails}?product_key=${INVALID_PRODUCT_KEY}`,
+      );
+    });
+
+    it('still redirects to Success for a successful intent even with an invalid product_key', async () => {
+      (authMod.getAuthenticatedUser as jest.Mock).mockReturnValue({ userId: 1, username: 'alice' });
+      (utilsMod.determineExistingCheckoutIntentState as jest.Mock).mockReturnValue({
+        existingSuccessfulCheckoutIntent: true,
+        expiredCheckoutIntent: false,
+      });
+
+      const result = await runLoader(`${EssentialsPageRoute.PlanDetails}?product_key=${INVALID_PRODUCT_KEY}`) as any;
+
+      expect(result.headers.get('Location')).toBe(EssentialsPageRoute.BillingDetailsSuccess);
+    });
+
+    it.each([
+      ['Academic Selection', `${EssentialsPageRoute.AcademicSelection}?product_key=${INVALID_PRODUCT_KEY}`],
+      ['Teams Plan Details', `${CheckoutPageRoute.PlanDetails}?product_key=${INVALID_PRODUCT_KEY}`],
+    ])('does not flag or redirect on %s', async (_label, path) => {
+      const result = await runLoader(path);
+
+      expect(mockSetIsEssentialsProductInvalid).toHaveBeenCalledWith(false);
+      expect(result).toBeNull();
+    });
+
+    it('does not flag or redirect on Essentials Billing Details Success', async () => {
+      (authMod.getAuthenticatedUser as jest.Mock).mockReturnValue({ userId: 1, username: 'alice' });
+
+      const result = await runLoader(`${EssentialsPageRoute.BillingDetailsSuccess}?product_key=${INVALID_PRODUCT_KEY}`);
+
+      expect(mockSetIsEssentialsProductInvalid).toHaveBeenCalledWith(false);
+      expect(result).toBeNull();
+    });
+
+    it('does not flag the product when SSP products cannot be fetched', async () => {
+      ensureSpy.mockImplementation((queryOptions: any) => (
+        queryOptions?.queryKey?.[0] === 'ssp-products'
+          ? Promise.reject(new Error('API down'))
+          : Promise.resolve({ checkoutIntent: null })
+      ));
+
+      await runLoader(`${EssentialsPageRoute.PlanDetails}?product_key=${INVALID_PRODUCT_KEY}`);
+
+      expect(mockSetIsEssentialsProductInvalid).toHaveBeenCalledWith(false);
     });
   });
 });

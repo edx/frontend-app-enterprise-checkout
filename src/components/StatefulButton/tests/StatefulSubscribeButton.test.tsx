@@ -108,6 +108,8 @@ function setup(overrides = {}) {
       productLookupKey: '',
       sspProductSlug: '',
       setSspProductSlug: jest.fn(),
+      isEssentialsProductInvalid: false,
+      setIsEssentialsProductInvalid: jest.fn(),
       setProductLookupKey: jest.fn(),
       checkoutSessionClientSecret: undefined,
       checkoutSessionStatus: {
@@ -189,6 +191,8 @@ describe('StatefulSubscribeButton', () => {
           productLookupKey: '',
           sspProductSlug: '',
           setSspProductSlug: jest.fn(),
+          isEssentialsProductInvalid: false,
+          setIsEssentialsProductInvalid: jest.fn(),
           setProductLookupKey: jest.fn(),
           checkoutSessionClientSecret: undefined,
           checkoutSessionStatus: {
@@ -234,6 +238,8 @@ describe('StatefulSubscribeButton', () => {
           productLookupKey: '',
           sspProductSlug: '',
           setSspProductSlug: jest.fn(),
+          isEssentialsProductInvalid: false,
+          setIsEssentialsProductInvalid: jest.fn(),
           setProductLookupKey: jest.fn(),
           checkoutSessionClientSecret: undefined,
           checkoutSessionStatus: {
@@ -279,6 +285,8 @@ describe('StatefulSubscribeButton', () => {
           productLookupKey: '',
           sspProductSlug: '',
           setSspProductSlug: jest.fn(),
+          isEssentialsProductInvalid: false,
+          setIsEssentialsProductInvalid: jest.fn(),
           setProductLookupKey: jest.fn(),
           checkoutSessionClientSecret: undefined,
           checkoutSessionStatus: {

@@ -1207,6 +1207,65 @@ describe('PlanDetailsPage – Essentials navigation', () => {
   });
 });
 
+describe('PlanDetailsPage – Essentials invalid product', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (useFormValidationConstraints as jest.Mock).mockReturnValue({
+      data: { quantity: { min: 5, max: 30 } },
+    });
+    (validateFieldDetailed as jest.Mock).mockReturnValue({ isValid: true, validationDecisions: {} });
+    setupBFFContextMock();
+    sessionStorage.setItem('isEssentials', 'true');
+    checkoutFormStore.setState({ isEssentialsProductInvalid: true });
+  });
+
+  afterEach(() => {
+    sessionStorage.removeItem('isEssentials');
+    checkoutFormStore.setState({ isEssentialsProductInvalid: false });
+  });
+
+  it('renders the Select a Subscription Product page with a link to the plans page', () => {
+    renderStepperRoute('/essentials/plan-details');
+
+    expect(screen.getByRole('heading', { name: 'Select a Subscription Product' })).toBeInTheDocument();
+    expect(screen.getByText(
+      'A subscription product must be selected before you can proceed to checkout. Please choose a plan to continue.',
+    )).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View Subscription Plans' })).toHaveAttribute(
+      'href',
+      'https://business.edx.org/course-library-compare-plans/',
+    );
+  });
+
+  it('does not render the stepper, form elements, purchase summary or sidebar', () => {
+    renderStepperRoute('/essentials/plan-details');
+
+    expect(screen.queryByTestId('stepper-title')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('stepper-submit-button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('essentials-alert')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('testimonial-card')).not.toBeInTheDocument();
+    expect(screen.queryByText(/purchase summary/i)).not.toBeInTheDocument();
+  });
+
+  it('does not block leaving the page with a beforeunload prompt', () => {
+    renderStepperRoute('/essentials/plan-details');
+
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it('renders the regular Plan Details form when the product is valid', () => {
+    checkoutFormStore.setState({ isEssentialsProductInvalid: false });
+
+    renderStepperRoute('/essentials/plan-details');
+
+    expect(screen.queryByTestId('select-subscription-product')).not.toBeInTheDocument();
+    expect(screen.getByTestId('stepper-submit-button')).toBeInTheDocument();
+  });
+});
+
 describe('PlanDetailsPage – Back button visibility', () => {
   beforeEach(() => {
     jest.clearAllMocks();

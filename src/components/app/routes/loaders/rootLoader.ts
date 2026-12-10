@@ -12,10 +12,12 @@ import { queryBffContext, querySspProducts } from '@/components/app/data/queries
 import { determineExistingCheckoutIntentState,
   hydrateEssentialsProduct,
   populateInitialApplicationState } from '@/components/app/routes/loaders/utils';
-import { CheckoutPageRoute, EssentialsPageRoute } from '@/constants/checkout';
+import { CheckoutPageRoute, DataStoreKey, EssentialsPageRoute } from '@/constants/checkout';
 import { checkoutFormStore } from '@/hooks/useCheckoutFormStore';
 import { extractPriceId, extractPriceObject, validateProductKey } from '@/utils/checkout';
 import { captureCheckoutAttribution } from '@/utils/checkoutEvents';
+
+import type { SspProduct } from '@/components/app/data/services/ssp-products';
 
 /**
  * Factory that creates the root route loader for the Enterprise Checkout MFE.
@@ -31,6 +33,7 @@ import { captureCheckoutAttribution } from '@/utils/checkoutEvents';
  *   - Successful intent (paid/fulfilled) → Billing Details Success
  *   - Expired intent → Plan Details
  *   - Otherwise (active/in-progress) → No redirect (stay on current route)
+ * - Essentials routes without a valid SSP product → "Select a Subscription Product" page on Plan Details
  *
  * @param {QueryClient} queryClient - TanStack Query client used to prefetch/ensure the BFF context.
  * @returns {LoaderFunction} A React Router loader that performs the redirect logic described above.
@@ -208,17 +211,37 @@ const makeRootLoader = (
   const { checkoutIntent, pricing } = contextMetadata;
   // Only fetch SSP products and hydrate for academy data.
   const selectedProduct = productKey ?? checkoutIntent?.sspProduct ?? null;
+  let resolvedSspProduct: SspProduct | undefined;
+  let sspProductsUnavailable = false;
   if (selectedProduct) {
     try {
       const response = await queryClient.ensureQueryData(
         querySspProducts(),
       );
       const allSspProducts = response?.data || [];
-      hydrateEssentialsProduct(allSspProducts, selectedProduct);
+      resolvedSspProduct = hydrateEssentialsProduct(allSspProducts, selectedProduct);
     } catch (err) {
+      sspProductsUnavailable = true;
       logError('Failed to fetch SSP products in root loader', err);
     }
   }
+
+  // Essentials needs a valid SSP product: a URL product_key (even empty) must resolve; without one, use the
+  // intent's or previously selected product. Fails open if SSP products can't be fetched.
+  const isEssentialsProductGated = isEssentialsRoute
+    && !isPathMatch(currentPath, EssentialsPageRoute.AcademicSelection)
+    && currentPath !== EssentialsPageRoute.BillingDetailsSuccess;
+  const hasPreviouslySelectedProduct = productKey === null
+    && !!checkoutFormStore.getState().formData[DataStoreKey.AcademySelection]?.selectedProduct;
+  const isEssentialsProductInvalid = isEssentialsProductGated
+    && !sspProductsUnavailable
+    && !resolvedSspProduct
+    && !hasPreviouslySelectedProduct;
+  checkoutFormStore.getState().setIsEssentialsProductInvalid(isEssentialsProductInvalid);
+  // Send other Essentials steps to Plan Details, which shows the error page.
+  const essentialsProductRedirect = isEssentialsProductInvalid && currentPath !== EssentialsPageRoute.PlanDetails
+    ? redirect(`${EssentialsPageRoute.PlanDetails}${url.search}`)
+    : null;
 
   const {
     existingSuccessfulCheckoutIntent,
@@ -246,7 +269,7 @@ const makeRootLoader = (
   });
 
   if (!authenticatedUser) {
-    return null;
+    return essentialsProductRedirect;
   }
 
   // Successful intent → Success page
@@ -264,7 +287,7 @@ const makeRootLoader = (
     }
     return redirectOrNull(CheckoutPageRoute.PlanDetails);
   }
-  return null;
+  return essentialsProductRedirect;
 };
 
 export default makeRootLoader;
