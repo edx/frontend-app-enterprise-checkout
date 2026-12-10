@@ -2,11 +2,13 @@ import { Col, Row, Stack, Stepper } from '@openedx/paragon';
 import { ReactElement, useEffect } from 'react';
 
 import { useRotatingTestimonial } from '@/components/app/data/hooks/useTestimonials';
+import SelectSubscriptionProduct from '@/components/essentials-page/SelectSubscriptionProduct';
 import { PurchaseSummary } from '@/components/PurchaseSummary';
 import TestimonialCard from '@/components/PurchaseSummary/TestimonialCard';
 import { StepperTitle } from '@/components/Stepper/StepperTitle';
 import { AccountDetails, BillingDetails, PlanDetails } from '@/components/Stepper/Steps';
 import { CheckoutSubstepKey } from '@/constants/checkout';
+import { useCheckoutFormStore } from '@/hooks/useCheckoutFormStore';
 import useCurrentStep from '@/hooks/useCurrentStep';
 
 const Steps = (): ReactElement => (
@@ -20,8 +22,13 @@ const Steps = (): ReactElement => (
 const CheckoutStepperContainer = (): ReactElement => {
   const { currentStepKey, currentSubstepKey } = useCurrentStep();
   const currentTestimonial = useRotatingTestimonial(currentStepKey ?? 'checkout-step');
+  const isEssentialsProductInvalid = useCheckoutFormStore((state) => state.isEssentialsProductInvalid);
 
   useEffect(() => {
+    // Don't block the error page's CTA navigation.
+    if (isEssentialsProductInvalid) {
+      return undefined;
+    }
     const preventUnload = (e: BeforeUnloadEvent) => {
       if (currentSubstepKey !== CheckoutSubstepKey.Success) {
         e.preventDefault();
@@ -32,7 +39,11 @@ const CheckoutStepperContainer = (): ReactElement => {
     return () => {
       window.removeEventListener('beforeunload', preventUnload);
     };
-  }, [currentSubstepKey]);
+  }, [currentSubstepKey, isEssentialsProductInvalid]);
+
+  if (isEssentialsProductInvalid) {
+    return <SelectSubscriptionProduct />;
+  }
 
   return (
     <Stepper activeKey={currentStepKey}>
