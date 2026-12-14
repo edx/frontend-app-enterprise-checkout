@@ -1,4 +1,3 @@
-import { mergeConfig } from '@edx/frontend-platform/config';
 import { IntlProvider } from '@edx/frontend-platform/i18n';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
@@ -82,7 +81,6 @@ describe('PurchaseSummary', () => {
 
   it('renders essentials purchase summary with compare plans content for essentials flow', () => {
     (isEssentialsFlow as jest.Mock).mockReturnValue(true);
-    mergeConfig({ COMPARE_ENTERPRISE_PLANS_URL: 'https://compare.example.com' });
 
     checkoutFormStore.setState((state) => ({
       ...state,
@@ -110,6 +108,6 @@ describe('PurchaseSummary', () => {
     expect(screen.getByText('AI')).toBeInTheDocument();
     expect(screen.getByText('Essentials subscription, price per user, paid yearly.')).toBeInTheDocument();
     expect(screen.getByText('Not sure which plan is right for you?')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Compare plans/i })).toHaveAttribute('href', 'https://compare.example.com');
+    expect(screen.getByRole('link', { name: /Compare plans/i })).toBeInTheDocument();
   });
 });

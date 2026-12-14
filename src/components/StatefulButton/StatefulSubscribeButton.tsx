@@ -106,7 +106,7 @@ const StatefulSubscribeButton = () => {
       }
       response = await confirm({
         redirect: 'if_required',
-        returnUrl: `${window.location.origin}${window.location.pathname}/${CheckoutSubstepKey.Success}${window.location.search}`,
+        returnUrl: `${window.location.href}/${CheckoutSubstepKey.Success}`,
       });
     } catch (error) {
       response = error;

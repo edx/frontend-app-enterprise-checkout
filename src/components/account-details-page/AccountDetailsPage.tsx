@@ -183,7 +183,7 @@ const AccountDetailsPage: React.FC = () => {
 
       navigate(
         isEssentials
-          ? `${EssentialsPageRoute.BillingDetails}${location.search}`
+          ? EssentialsPageRoute.BillingDetails
           : CheckoutPageRoute.BillingDetails,
       );
     },
@@ -301,7 +301,7 @@ const AccountDetailsPage: React.FC = () => {
       const isEssentials = isEssentialsFlow();
       navigate(
         isEssentials
-          ? `${EssentialsPageRoute.BillingDetails}${location.search}`
+          ? EssentialsPageRoute.BillingDetails
           : CheckoutPageRoute.BillingDetails,
       );
     }
@@ -323,7 +323,7 @@ const AccountDetailsPage: React.FC = () => {
     const isEssentials = isEssentialsFlow();
     navigate(
       isEssentials
-        ? `${EssentialsPageRoute.PlanDetails}${location.search}`
+        ? EssentialsPageRoute.PlanDetails
         : CheckoutPageRoute.PlanDetails,
     );
   };

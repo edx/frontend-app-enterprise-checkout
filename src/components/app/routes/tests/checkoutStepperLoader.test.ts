@@ -450,37 +450,6 @@ describe('Essentials flow redirects', () => {
     expect(result).not.toBeNull();
     expect((result as any).headers.get('Location')).toBe(EssentialsPageRoute.PlanDetails);
   });
-
-  it.each([
-    ['PlanDetailsLogin (authenticated)', { userId: 1 }, CheckoutStepKey.PlanDetails, CheckoutSubstepKey.Login, '/essentials/plan-details/login'],
-    ['PlanDetailsRegister (authenticated)', { userId: 1 }, CheckoutStepKey.PlanDetails, CheckoutSubstepKey.Register, '/essentials/plan-details/register'],
-    ['AccountDetails (unauthenticated)', null, CheckoutStepKey.AccountDetails, undefined, EssentialsPageRoute.AccountDetails],
-    ['BillingDetails (unauthenticated)', null, CheckoutStepKey.BillingDetails, undefined, EssentialsPageRoute.BillingDetails],
-  ])('%s keeps the query string on the redirect to Essentials PlanDetails', async (_label, user, step, substep, path) => {
-    (authMod.getAuthenticatedUser as jest.Mock).mockReturnValue(user);
-
-    const loader = makeCheckoutStepperLoader(queryClient);
-    const result = await loader(makeLoaderArgs(step, substep, `${path}?product_key=essentials_x`));
-
-    expect((result as any).headers.get('Location')).toBe(`${EssentialsPageRoute.PlanDetails}?product_key=essentials_x`);
-  });
-
-  it('keeps the query string when form validation sends an Essentials step back to PlanDetails', async () => {
-    const essentialsQueryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    (authMod.getAuthenticatedUser as jest.Mock).mockReturnValue({ userId: 1 });
-    jest.spyOn(essentialsQueryClient, 'ensureQueryData').mockResolvedValue(buildContext({ withPrice: true }));
-    jest.spyOn(utils, 'validateFormState').mockResolvedValue({
-      valid: false,
-      invalidRoute: EssentialsPageRoute.PlanDetails,
-    });
-
-    const loader = makeCheckoutStepperLoader(essentialsQueryClient);
-    const result = await loader(
-      makeLoaderArgs(CheckoutStepKey.BillingDetails, undefined, `${EssentialsPageRoute.BillingDetails}?product_key=essentials_x`),
-    );
-
-    expect((result as any).headers.get('Location')).toBe(`${EssentialsPageRoute.PlanDetails}?product_key=essentials_x`);
-  });
 });
 
 // ---------------------------------------------------------------------------

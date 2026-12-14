@@ -211,23 +211,6 @@ describe('AccountDetailsPage', () => {
     sessionStorage.removeItem('isEssentials');
   });
 
-  it('keeps the query string when navigating back in essentials flow', async () => {
-    const user = userEvent.setup();
-    sessionStorage.setItem('isEssentials', 'true');
-
-    renderStepperRoute(`${EssentialsPageRoute.AccountDetails}?product_key=essentials_x` as any, {
-      config: {},
-      authenticatedUser: {
-        userId: 12345,
-      },
-    });
-
-    await user.click(screen.getByRole('button', { name: 'Back' }));
-
-    expect(mockNavigate).toHaveBeenCalledWith(`${EssentialsPageRoute.PlanDetails}?product_key=essentials_x`);
-    sessionStorage.removeItem('isEssentials');
-  });
-
   it('navigates back to plan details in checkout flow', async () => {
     const user = userEvent.setup();
     sessionStorage.removeItem('isEssentials');

@@ -1,4 +1,3 @@
-import { getConfig } from '@edx/frontend-platform/config';
 import { FormattedMessage } from '@edx/frontend-platform/i18n';
 import { Card } from '@openedx/paragon';
 import React from 'react';
@@ -8,8 +7,10 @@ import { ExternalLink } from '@/components/ExternalLink';
 const renderStrong = (chunks: React.ReactNode) => <strong>{chunks}</strong>;
 
 const ComparePlansBox = () => {
+  // This URL can be removed once it is configured in environment files.
+  const COMPARE_ENTERPRISE_PLANS_URL = 'https://business.edx.org/course-library-compare-plans/';
   const comparePlansLink = (
-    <ExternalLink href={getConfig().COMPARE_ENTERPRISE_PLANS_URL}>
+    <ExternalLink href={COMPARE_ENTERPRISE_PLANS_URL}>
       <FormattedMessage
         id="checkout.purchaseSummary.comparePlans.link"
         defaultMessage="Compare plans"

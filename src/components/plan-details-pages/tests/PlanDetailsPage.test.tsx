@@ -1307,15 +1307,6 @@ describe('PlanDetailsPage – Back button visibility', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('keeps the query string when going Back from an Essentials Plan Details substep', async () => {
-    const user = userEvent.setup();
-    renderStepperRoute('/essentials/plan-details/login?product_key=essentials_x' as any);
-
-    await user.click(screen.getByRole('button', { name: 'Back' }));
-
-    expect(mockNavigate).toHaveBeenCalledWith('/essentials/plan-details?product_key=essentials_x');
-  });
-
   it('shows Back button on non PlanDetails pages', () => {
     renderStepperRoute(CheckoutPageRoute.PlanDetailsLogin);
 
