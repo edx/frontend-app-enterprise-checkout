@@ -1277,6 +1277,11 @@ describe('PlanDetailsPage – Essentials invalid product', () => {
 
     expect(screen.queryByTestId('select-subscription-product')).not.toBeInTheDocument();
     expect(screen.getByTestId('stepper-submit-button')).toBeInTheDocument();
+
+    // Positive control for the beforeunload test above: the regular checkout still blocks leaving.
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
   });
 });
 

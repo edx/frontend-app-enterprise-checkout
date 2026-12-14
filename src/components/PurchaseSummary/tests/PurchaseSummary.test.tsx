@@ -108,6 +108,9 @@ describe('PurchaseSummary', () => {
     expect(screen.getByText('AI')).toBeInTheDocument();
     expect(screen.getByText('Essentials subscription, price per user, paid yearly.')).toBeInTheDocument();
     expect(screen.getByText('Not sure which plan is right for you?')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Compare plans/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Compare plans/i })).toHaveAttribute(
+      'href',
+      'https://business.edx.org/course-library-compare-plans/',
+    );
   });
 });

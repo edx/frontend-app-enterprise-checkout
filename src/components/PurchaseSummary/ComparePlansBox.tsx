@@ -1,15 +1,17 @@
+import { getConfig } from '@edx/frontend-platform/config';
 import { FormattedMessage } from '@edx/frontend-platform/i18n';
 import { Card } from '@openedx/paragon';
 import React from 'react';
 
 import { ExternalLink } from '@/components/ExternalLink';
-import { COMPARE_SUBSCRIPTION_PLANS_URL } from '@/constants/checkout';
+import { DEFAULT_COMPARE_ENTERPRISE_PLANS_URL } from '@/constants/checkout';
 
 const renderStrong = (chunks: React.ReactNode) => <strong>{chunks}</strong>;
 
 const ComparePlansBox = () => {
+  const comparePlansUrl = getConfig().COMPARE_ENTERPRISE_PLANS_URL || DEFAULT_COMPARE_ENTERPRISE_PLANS_URL;
   const comparePlansLink = (
-    <ExternalLink href={COMPARE_SUBSCRIPTION_PLANS_URL}>
+    <ExternalLink href={comparePlansUrl}>
       <FormattedMessage
         id="checkout.purchaseSummary.comparePlans.link"
         defaultMessage="Compare plans"

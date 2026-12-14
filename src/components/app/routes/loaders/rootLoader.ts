@@ -247,8 +247,8 @@ const makeRootLoader = (
     && !hasPreviouslySelectedProduct;
   checkoutFormStore.getState().setIsEssentialsProductInvalid(isEssentialsProductInvalid);
   // Send other Essentials steps to Plan Details, which shows the error page.
-  const essentialsProductRedirect = isEssentialsProductInvalid && currentPath !== EssentialsPageRoute.PlanDetails
-    ? redirect(`${EssentialsPageRoute.PlanDetails}${url.search}`)
+  const essentialsProductRedirect = isEssentialsProductInvalid
+    ? redirectOrNull(EssentialsPageRoute.PlanDetails, url.search)
     : null;
 
   const {

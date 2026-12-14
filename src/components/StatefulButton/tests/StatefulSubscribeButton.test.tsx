@@ -323,6 +323,22 @@ describe('StatefulSubscribeButton', () => {
       });
     });
 
+    it('adds the success substep to the path, keeping the query string intact', async () => {
+      mockConfirm.mockResolvedValue({ type: 'success' });
+      window.history.pushState({}, '', '/essentials/billing-details?product_key=essentials_x');
+      setup();
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button'));
+      });
+
+      expect(mockConfirm).toHaveBeenCalledWith({
+        redirect: 'if_required',
+        returnUrl: `${window.location.origin}/essentials/billing-details/success?product_key=essentials_x`,
+      });
+      window.history.pushState({}, '', '/');
+    });
+
     it('handles confirm rejection and sets error state', async () => {
       const mockError = { type: 'error', error: { code: 'generic_decline', message: 'Test error' } };
       mockConfirm.mockResolvedValue(mockError);

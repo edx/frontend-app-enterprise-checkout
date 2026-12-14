@@ -106,7 +106,8 @@ const StatefulSubscribeButton = () => {
       }
       response = await confirm({
         redirect: 'if_required',
-        returnUrl: `${window.location.href}/${CheckoutSubstepKey.Success}`,
+        // Append the substep to the path, not the query string, so `?product_key=...` isn't corrupted.
+        returnUrl: `${window.location.origin}${window.location.pathname}/${CheckoutSubstepKey.Success}${window.location.search}`,
       });
     } catch (error) {
       response = error;
