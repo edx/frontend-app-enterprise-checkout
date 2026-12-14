@@ -63,6 +63,10 @@ export const useCheckoutFormStore = create<FormStore>(
     ),
     sspProductSlug: '',
     setSspProductSlug: (slug: string) => set((store) => ({ ...store, sspProductSlug: slug })),
+    isEssentialsProductInvalid: false,
+    setIsEssentialsProductInvalid: (isEssentialsProductInvalid: boolean) => set(
+      (store) => ({ ...store, isEssentialsProductInvalid }),
+    ),
   }),
 );
 
