@@ -149,7 +149,7 @@ const makeRootLoader = (
      * Return a redirect Response to `to` unless it matches currentPath, in which case return null.
      *
      * @param {string} to - Target path to potentially redirect to.
-     * @param {string} search - Optional query string (e.g. `?product_key=...`) to keep on the redirect.
+     * @param {string} search - Optional query string to keep on the redirect.
      * @returns {Response | null} A redirect response if different from current path; otherwise null.
      */
   const redirectOrNull = (to: string, search = '') => (to !== currentPath ? redirect(`${to}${search}`) : null);
@@ -202,7 +202,7 @@ const makeRootLoader = (
   }
   // Unauthenticated user on protected paths → redirect to Plan Details
   if (!authenticatedUser && protectedPaths.has(currentPath)) {
-    // If essentials, send to Essentials plan details (keeping product_key); else default to Teams plan details
+    // If essentials, send to Essentials plan details; else default to Teams plan details
     if (isEssentialsPath) {
       return redirectOrNull(EssentialsPageRoute.PlanDetails, url.search);
     }
@@ -221,7 +221,7 @@ const makeRootLoader = (
       );
       const allSspProducts = response?.data || [];
       resolvedSspProduct = hydrateEssentialsProduct(allSspProducts, selectedProduct);
-      // Treat an empty catalog like a failed fetch, so a misconfigured environment doesn't block every checkout.
+      // An empty list fails open, like a failed fetch.
       if (!allSspProducts.length) {
         sspProductsUnavailable = true;
         if (isEssentialsRoute) {
@@ -234,8 +234,7 @@ const makeRootLoader = (
     }
   }
 
-  // Essentials needs a valid SSP product: a URL product_key (even empty) must resolve; without one, use the
-  // intent's or previously selected product. Fails open if SSP products can't be fetched or the list is empty.
+  // See docs/references/essentials-product-gate.md.
   const isEssentialsProductGated = isEssentialsRoute
     && !isPathMatch(currentPath, EssentialsPageRoute.AcademicSelection)
     && currentPath !== EssentialsPageRoute.BillingDetailsSuccess;
@@ -246,7 +245,6 @@ const makeRootLoader = (
     && !resolvedSspProduct
     && !hasPreviouslySelectedProduct;
   checkoutFormStore.getState().setIsEssentialsProductInvalid(isEssentialsProductInvalid);
-  // Send other Essentials steps to Plan Details, which shows the error page.
   const essentialsProductRedirect = isEssentialsProductInvalid
     ? redirectOrNull(EssentialsPageRoute.PlanDetails, url.search)
     : null;

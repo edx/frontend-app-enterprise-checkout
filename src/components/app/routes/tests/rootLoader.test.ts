@@ -170,7 +170,7 @@ describe('makeRootLoader (rootLoader) tests', () => {
       request: makeRequest(`${EssentialsPageRoute.AccountDetails}?product_key=${ESSENTIALS_LOOKUP_KEY}`),
     } as any);
 
-    // Assert: redirect to Essentials PlanDetails, keeping product_key
+    // Assert: redirect to Essentials PlanDetails
     expect(result).not.toBeNull();
     const res = result as any;
 
@@ -801,6 +801,17 @@ describe('makeRootLoader (rootLoader) tests', () => {
 
       expect(mockSetIsEssentialsProductInvalid).toHaveBeenCalledWith(false);
       expect(result).toBeNull();
+    });
+
+    it.each([
+      ['a Teams route', CheckoutPageRoute.PlanDetails],
+      ['a valid product_key', `${EssentialsPageRoute.PlanDetails}?product_key=${ESSENTIALS_LOOKUP_KEY}`],
+    ])('resets the flag to false after an invalid product when the next load is %s', async (_label, nextPath) => {
+      await runLoader(`${EssentialsPageRoute.PlanDetails}?product_key=${INVALID_PRODUCT_KEY}`);
+      (hydrateEssentialsProduct as jest.Mock).mockReturnValue(validProduct);
+      await runLoader(nextPath);
+
+      expect(mockSetIsEssentialsProductInvalid.mock.calls).toEqual([[true], [false]]);
     });
 
     it('does not flag the product when SSP products cannot be fetched', async () => {

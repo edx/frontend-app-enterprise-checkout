@@ -1224,20 +1224,16 @@ describe('PlanDetailsPage – Essentials invalid product', () => {
     checkoutFormStore.setState({ isEssentialsProductInvalid: false });
   });
 
-  it('renders the Select a Subscription Product page with a link to the plans page', () => {
+  it('renders the Select a Subscription Product page', () => {
     renderStepperRoute('/essentials/plan-details');
 
     expect(screen.getByRole('heading', { name: 'Select a Subscription Product' })).toBeInTheDocument();
     expect(screen.getByText(
       'A subscription product must be selected before you can proceed to checkout. Please choose a plan to continue.',
     )).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'View Subscription Plans' })).toHaveAttribute(
-      'href',
-      'https://business.edx.org/course-library-compare-plans/',
-    );
   });
 
-  it('uses COMPARE_ENTERPRISE_PLANS_URL from config for the plans link when set', () => {
+  it('links the CTA to COMPARE_ENTERPRISE_PLANS_URL', () => {
     (getConfig as jest.Mock).mockReturnValue({
       ...getConfig(),
       COMPARE_ENTERPRISE_PLANS_URL: 'https://compare.example.com',
@@ -1278,7 +1274,6 @@ describe('PlanDetailsPage – Essentials invalid product', () => {
     expect(screen.queryByTestId('select-subscription-product')).not.toBeInTheDocument();
     expect(screen.getByTestId('stepper-submit-button')).toBeInTheDocument();
 
-    // Positive control for the beforeunload test above: the regular checkout still blocks leaving.
     const event = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
@@ -1310,6 +1305,15 @@ describe('PlanDetailsPage – Back button visibility', () => {
     expect(
       screen.queryByRole('button', { name: /back/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it('keeps the query string when going Back from an Essentials Plan Details substep', async () => {
+    const user = userEvent.setup();
+    renderStepperRoute('/essentials/plan-details/login?product_key=essentials_x' as any);
+
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(mockNavigate).toHaveBeenCalledWith('/essentials/plan-details?product_key=essentials_x');
   });
 
   it('shows Back button on non PlanDetails pages', () => {

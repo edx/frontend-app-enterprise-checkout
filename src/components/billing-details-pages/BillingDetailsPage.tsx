@@ -9,7 +9,7 @@ import {
 import { useMemo } from 'react';
 import { Helmet } from 'react-helmet';
 import { useForm } from 'react-hook-form';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useCheckoutIntent, useFormValidationConstraints } from '@/components/app/data';
 import { useCheckoutEventProductProperties, useTrackCheckoutStepViewed } from '@/components/app/data/hooks';
@@ -31,6 +31,7 @@ import { isEssentialsFlow } from '../app/routes/loaders/utils';
 
 const BillingDetailsPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const isEssentials = isEssentialsFlow();
 
   const billingDetailsData = useCheckoutFormStore((state) => state.formData[DataStoreKey.BillingDetails]);
@@ -97,7 +98,7 @@ const BillingDetailsPage: React.FC = () => {
               variant="outline-primary"
               onClick={() => navigate(
                 isEssentials
-                  ? EssentialsPageRoute.AccountDetails
+                  ? `${EssentialsPageRoute.AccountDetails}${location.search}`
                   : CheckoutPageRoute.AccountDetails,
               )}
             >

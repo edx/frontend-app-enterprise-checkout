@@ -66,6 +66,7 @@ describe('index bootstrap config', () => {
     const envCopy = { ...originalEnv };
     delete envCopy.ESSENTIALS_PRODUCT_URL;
     delete envCopy.TEAMS_PRODUCT_URL;
+    delete envCopy.COMPARE_ENTERPRISE_PLANS_URL;
     process.env = envCopy;
 
     const { mergeConfigMock, configHandler } = await loadAndGetConfigHandler();
@@ -74,6 +75,7 @@ describe('index bootstrap config', () => {
     expect(mergeConfigMock).toHaveBeenCalledWith(expect.objectContaining({
       ESSENTIALS_PRODUCT_URL: null,
       TEAMS_PRODUCT_URL: null,
+      COMPARE_ENTERPRISE_PLANS_URL: 'https://business.edx.org/course-library-compare-plans/',
     }));
 
     process.env = originalEnv;

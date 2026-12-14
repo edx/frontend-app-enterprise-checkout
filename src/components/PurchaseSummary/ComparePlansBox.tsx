@@ -4,14 +4,12 @@ import { Card } from '@openedx/paragon';
 import React from 'react';
 
 import { ExternalLink } from '@/components/ExternalLink';
-import { DEFAULT_COMPARE_ENTERPRISE_PLANS_URL } from '@/constants/checkout';
 
 const renderStrong = (chunks: React.ReactNode) => <strong>{chunks}</strong>;
 
 const ComparePlansBox = () => {
-  const comparePlansUrl = getConfig().COMPARE_ENTERPRISE_PLANS_URL || DEFAULT_COMPARE_ENTERPRISE_PLANS_URL;
   const comparePlansLink = (
-    <ExternalLink href={comparePlansUrl}>
+    <ExternalLink href={getConfig().COMPARE_ENTERPRISE_PLANS_URL}>
       <FormattedMessage
         id="checkout.purchaseSummary.comparePlans.link"
         defaultMessage="Compare plans"

@@ -3,8 +3,6 @@ import { defineMessages, useIntl } from '@edx/frontend-platform/i18n';
 import { Button, Col, Row, Stack } from '@openedx/paragon';
 import { Helmet } from 'react-helmet';
 
-import { DEFAULT_COMPARE_ENTERPRISE_PLANS_URL } from '@/constants/checkout';
-
 const messages = defineMessages({
   title: {
     id: 'essentials.selectSubscriptionProduct.title',
@@ -27,7 +25,6 @@ const messages = defineMessages({
 const SelectSubscriptionProduct = () => {
   const intl = useIntl();
   const title = intl.formatMessage(messages.title);
-  const comparePlansUrl = getConfig().COMPARE_ENTERPRISE_PLANS_URL || DEFAULT_COMPARE_ENTERPRISE_PLANS_URL;
 
   return (
     <Row>
@@ -37,7 +34,7 @@ const SelectSubscriptionProduct = () => {
           <h1>{title}</h1>
           <p>{intl.formatMessage(messages.body)}</p>
           <div>
-            <Button variant="primary" href={comparePlansUrl}>
+            <Button variant="primary" href={getConfig().COMPARE_ENTERPRISE_PLANS_URL}>
               {intl.formatMessage(messages.cta)}
             </Button>
           </div>

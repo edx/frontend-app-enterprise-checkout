@@ -63,7 +63,6 @@ export const useCheckoutFormStore = create<FormStore>(
     ),
     sspProductSlug: '',
     setSspProductSlug: (slug: string) => set((store) => ({ ...store, sspProductSlug: slug })),
-    /* True when an Essentials checkout has no valid SSP product (invalid, empty or missing product_key). */
     isEssentialsProductInvalid: false,
     setIsEssentialsProductInvalid: (isEssentialsProductInvalid: boolean) => set(
       (store) => ({ ...store, isEssentialsProductInvalid }),

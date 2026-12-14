@@ -72,7 +72,7 @@ const PlanDetailsPage = () => {
   const currentPage = useCurrentPage();
   const inEssentials = location.pathname.startsWith('/essentials/');
   const buildCheckoutPath = (route: string) => (
-    inEssentials ? `/essentials${route}` : route
+    inEssentials ? `/essentials${route}${location.search}` : route
   );
   const {
     buttonMessage: stepperActionButtonMessage,

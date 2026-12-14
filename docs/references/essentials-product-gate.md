@@ -33,14 +33,18 @@ redirects to Plan Details, keeping the query string.
   products that are active **and** have an `academy_uuid`. A key that isn't in that list (an
   inactive product, a Teams product, a typo) shows the error page. Check this response first when a
   "valid" key shows the error page.
-- **In-app navigation drops `product_key`.** `buildCheckoutPath` and the step loaders navigate
-  without the query string, so later steps rely on rule 2. The store is not persisted, so a
-  signed-out user who refreshes on a Plan Details subroute (register, login) sees the error page.
-  Signed-in users fall back to the checkout intent.
-- **Redirects keep the query string.** The signed-out redirect from a protected Essentials step and
-  the expired-intent redirect pass `url.search` through `redirectOrNull`, so the key the user sent is
-  the one that gets checked.
+- **Essentials navigation keeps the query string.** The store is not persisted, so after a refresh
+  the only source of the product is the URL (or the checkout intent for signed-in users). To keep
+  `product_key` on every step, these all append `location.search` / `url.search` in the Essentials
+  flow; keep it that way when adding new navigation:
+  - `buildCheckoutPath` in `PlanDetailsPage`, and the Next/Back navigations in `AccountDetailsPage`
+    and `BillingDetailsPage`;
+  - the Essentials redirects in `checkoutStepperLoader` (they receive the request's `search`);
+  - the `/essentials` index redirect (`EssentialsIndexRedirect` in `src/routes.tsx`);
+  - the `rootLoader` redirects (signed-out on a protected step, expired intent, invalid product);
+  - the Stripe `returnUrl`, which adds `/success` to the path, not to the end of the query string.
+
+  The success page navigation doesn't keep it; Billing Details Success is exempt from the gate.
 - **The error page has no route of its own.** The URL stays at `/essentials/plan-details?...`.
-- **CTA URL** comes from the `COMPARE_ENTERPRISE_PLANS_URL` config, falling back to
-  `DEFAULT_COMPARE_ENTERPRISE_PLANS_URL` in `src/constants/checkout.ts`. The sidebar's "Compare plans"
-  link (`ComparePlansBox`) resolves it the same way.
+- **CTA URL** comes from the `COMPARE_ENTERPRISE_PLANS_URL` config (default set in `src/index.tsx`),
+  the same as the sidebar's "Compare plans" link and `ErrorPage`.

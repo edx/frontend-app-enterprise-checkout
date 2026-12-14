@@ -48,7 +48,8 @@ initialize({
         ENTERPRISE_PRODUCT_DESCRIPTIONS_AND_TERMS_URL:
           process.env.ENTERPRISE_PRODUCT_DESCRIPTIONS_AND_TERMS_URL || null,
         ENTERPRISE_SALES_TERMS_AND_CONDITIONS_URL: process.env.ENTERPRISE_SALES_TERMS_AND_CONDITIONS_URL || null,
-        COMPARE_ENTERPRISE_PLANS_URL: process.env.COMPARE_ENTERPRISE_PLANS_URL || null,
+        COMPARE_ENTERPRISE_PLANS_URL:
+          process.env.COMPARE_ENTERPRISE_PLANS_URL || 'https://business.edx.org/course-library-compare-plans/',
         CONTACT_SUPPORT_URL: process.env.CONTACT_SUPPORT_URL || null,
         RECAPTCHA_SITE_KEY_WEB: process.env.RECAPTCHA_SITE_KEY_WEB || null,
         // Maintenance flags

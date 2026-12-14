@@ -576,9 +576,6 @@ export const EssentialsPageRoute = {
   BillingDetailsSuccess: `/essentials/${EssentialsStepKey.BillingDetails}/${CheckoutSubstepKey.Success}`,
 } as const;
 
-// Fallback for the COMPARE_ENTERPRISE_PLANS_URL config: the marketing page where users compare and pick a plan
-export const DEFAULT_COMPARE_ENTERPRISE_PLANS_URL = 'https://business.edx.org/course-library-compare-plans/';
-
 // NEW PAGE DETAILS - Essentials flow
 export const EssentialsPageDetails = {
   AcademicSelection: {

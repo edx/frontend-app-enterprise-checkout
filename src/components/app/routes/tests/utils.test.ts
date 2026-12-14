@@ -525,7 +525,6 @@ describe('hydrateEssentialsProduct', () => {
     );
   });
 
-  // The checkout intent stores the SSP product slug, while URLs carry the lookup key; both must resolve.
   it.each([
     ['lookup key from the URL', 'essentials_ai_yearly', true],
     ['slug from the checkout intent', 'ai-academy-yearly', true],

@@ -7,6 +7,11 @@ import { isEssentialsFlow, validateFormState } from '@/components/app/routes/loa
 import { CheckoutPageRoute, DataStoreKey, EssentialsPageRoute } from '@/constants/checkout';
 import { checkoutFormStore } from '@/hooks/useCheckoutFormStore';
 import { extractPriceId, getCheckoutPageDetails, getStepFromParams } from '@/utils/checkout';
+
+const planDetailsRedirect = (search: string) => redirect(
+  isEssentialsFlow() ? `${EssentialsPageRoute.PlanDetails}${search}` : CheckoutPageRoute.PlanDetails,
+);
+
 /**
  * Route loader for Plan Details page.
  *
@@ -22,16 +27,13 @@ async function planDetailsLoader(): Promise<Response | null> {
  *
  * @returns {Promise<Response | null>} Redirects to Plan Details if already authenticated; otherwise null.
  */
-async function planDetailsLoginLoader(): Promise<Response | null> {
+async function planDetailsLoginLoader(_queryClient: QueryClient, search: string): Promise<Response | null> {
   const authenticatedUser = getAuthenticatedUser();
   const planDetailsMetadata = checkoutFormStore.getState().formData[DataStoreKey.PlanDetails];
   const redirectToPlanDetails = !planDetailsMetadata.adminEmail;
   if (redirectToPlanDetails || authenticatedUser) {
     // Redirect to PlanDetails if: (1) adminEmail is missing, or (2) user is already authenticated.
-    if (isEssentialsFlow()) {
-      return redirect(EssentialsPageRoute.PlanDetails);
-    }
-    return redirect(CheckoutPageRoute.PlanDetails);
+    return planDetailsRedirect(search);
   }
   return null;
 }
@@ -41,7 +43,7 @@ async function planDetailsLoginLoader(): Promise<Response | null> {
  *
  * @returns {Promise<Response | null>} Redirects to Plan Details if already authenticated; otherwise null.
  */
-async function planDetailsRegisterLoader(): Promise<Response | null> {
+async function planDetailsRegisterLoader(_queryClient: QueryClient, search: string): Promise<Response | null> {
   const authenticatedUser = getAuthenticatedUser();
   const planDetailsMetadata = checkoutFormStore.getState().formData[DataStoreKey.PlanDetails];
   const redirectToPlanDetails = !(
@@ -49,10 +51,7 @@ async function planDetailsRegisterLoader(): Promise<Response | null> {
   );
   if (redirectToPlanDetails || authenticatedUser) {
     // Redirect to PlanDetails if: (1) required metadata is missing, or (2) user is already authenticated.
-    if (isEssentialsFlow()) {
-      return redirect(EssentialsPageRoute.PlanDetails);
-    }
-    return redirect(CheckoutPageRoute.PlanDetails);
+    return planDetailsRedirect(search);
   }
 
   return null;
@@ -64,14 +63,11 @@ async function planDetailsRegisterLoader(): Promise<Response | null> {
  * @param {QueryClient} queryClient - TanStack Query client to ensure context and session queries.
  * @returns {Promise<Response | null>} Redirects if prerequisites fail; otherwise null to proceed.
  */
-async function accountDetailsLoader(queryClient: QueryClient): Promise<Response | null> {
+async function accountDetailsLoader(queryClient: QueryClient, search: string): Promise<Response | null> {
   const authenticatedUser = getAuthenticatedUser();
   if (!authenticatedUser) {
     // If the user is NOT authenticated, redirect to PlanDetails Page.
-    if (isEssentialsFlow()) {
-      return redirect(EssentialsPageRoute.PlanDetails);
-    }
-    return redirect(CheckoutPageRoute.PlanDetails);
+    return planDetailsRedirect(search);
   }
 
   const contextMetadata: CheckoutContextResponse = await queryClient.ensureQueryData(
@@ -93,7 +89,7 @@ async function accountDetailsLoader(queryClient: QueryClient): Promise<Response 
     stripePriceId,
   });
   if (!valid && invalidRoute) {
-    return redirect(invalidRoute);
+    return redirect(isEssentialsFlow() ? `${invalidRoute}${search}` : invalidRoute);
   }
 
   return null;
@@ -105,14 +101,11 @@ async function accountDetailsLoader(queryClient: QueryClient): Promise<Response 
  * @param {QueryClient} queryClient - TanStack Query client to ensure context and checkout session queries.
  * @returns {Promise<Response | null>} Redirects to appropriate route if validation fails; otherwise null.
  */
-async function billingDetailsLoader(queryClient: QueryClient): Promise<Response | null> {
+async function billingDetailsLoader(queryClient: QueryClient, search: string): Promise<Response | null> {
   const authenticatedUser = getAuthenticatedUser();
   if (!authenticatedUser) {
     // If the user is NOT authenticated, redirect to PlanDetails Page.
-    if (isEssentialsFlow()) {
-      return redirect(EssentialsPageRoute.PlanDetails);
-    }
-    return redirect(CheckoutPageRoute.PlanDetails);
+    return planDetailsRedirect(search);
   }
   const contextMetadata: CheckoutContextResponse = await queryClient.ensureQueryData(
     queryBffContext(authenticatedUser?.userId || null),
@@ -133,7 +126,7 @@ async function billingDetailsLoader(queryClient: QueryClient): Promise<Response 
     stripePriceId,
   });
   if (!valid && invalidRoute) {
-    return redirect(invalidRoute);
+    return redirect(isEssentialsFlow() ? `${invalidRoute}${search}` : invalidRoute);
   }
 
   // const checkoutSessionClientSecret = contextMetadata.checkoutIntent?.checkoutSessionClientSecret;
@@ -141,10 +134,7 @@ async function billingDetailsLoader(queryClient: QueryClient): Promise<Response 
   const contextSecret = contextMetadata.checkoutIntent?.checkoutSessionClientSecret;
   const checkoutSessionClientSecret = formStoreSecret || contextSecret;
   if (!checkoutSessionClientSecret) {
-    if (isEssentialsFlow()) {
-      return redirect(EssentialsPageRoute.PlanDetails);
-    }
-    return redirect(CheckoutPageRoute.PlanDetails);
+    return planDetailsRedirect(search);
   }
 
   return null;
@@ -182,7 +172,8 @@ async function billingDetailsSuccessLoader(queryClient: QueryClient): Promise<Re
 /**
  * Page-specific route loaders mapped by checkout page
  */
-const PAGE_LOADERS: Record<CheckoutPage, (queryClient: QueryClient) => Promise<Response | null>> = {
+type PageLoader = (queryClient: QueryClient, search: string) => Promise<Response | null>;
+const PAGE_LOADERS: Record<CheckoutPage, PageLoader> = {
   PlanDetails: planDetailsLoader,
   PlanDetailsLogin: planDetailsLoginLoader,
   PlanDetailsRegister: planDetailsRegisterLoader,
@@ -202,7 +193,7 @@ const PAGE_LOADERS: Record<CheckoutPage, (queryClient: QueryClient) => Promise<R
  * @returns {LoaderFunction} A loader that dispatches to page-specific loaders based on route params.
  */
 const makeCheckoutStepperLoader: MakeRouteLoaderFunctionWithQueryClient = function makeRootLoader(queryClient) {
-  return async function checkoutStepperLoader({ params = {} }) {
+  return async function checkoutStepperLoader({ params = {}, request }) {
     const { currentStep, currentSubstep } = getStepFromParams(params);
     const pageDetails = getCheckoutPageDetails({ step: currentStep, substep: currentSubstep });
     if (!pageDetails) {
@@ -210,7 +201,7 @@ const makeCheckoutStepperLoader: MakeRouteLoaderFunctionWithQueryClient = functi
       return null;
     }
     const pageLoader = PAGE_LOADERS[pageDetails.name];
-    return pageLoader(queryClient);
+    return pageLoader(queryClient, new URL(request.url).search);
   };
 };
 

@@ -2,7 +2,7 @@ import { AuthenticatedPageRoute, PageWrap } from '@edx/frontend-platform/react';
 import { QueryClient } from '@tanstack/react-query';
 import { Suspense } from 'react';
 import { RouteObject, useParams } from 'react-router';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 
 import Layout from '@/components/app/Layout';
 import Root from '@/components/app/Root';
@@ -35,6 +35,11 @@ const StepWrapper = () => {
       </AuthenticatedPageRoute>
     )
     : <CheckoutPage />;
+};
+
+const EssentialsIndexRedirect = () => {
+  const { search } = useLocation();
+  return <Navigate to={{ pathname: EssentialsStepKey.PlanDetails, search }} replace />;
 };
 
 // @ts-ignore
@@ -118,7 +123,7 @@ export function getRoutes(queryClient: QueryClient) {
           children: [
             {
               index: true,
-              element: <Navigate to={EssentialsStepKey.PlanDetails} replace />,
+              element: <EssentialsIndexRedirect />,
             },
             {
               path: EssentialsStepKey.AcademicSelection,
