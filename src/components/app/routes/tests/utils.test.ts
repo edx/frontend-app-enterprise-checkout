@@ -457,8 +457,9 @@ describe('hydrateEssentialsProduct', () => {
 
     (resolveEssentialsProduct as jest.Mock).mockReturnValue(mockProduct);
 
-    hydrateEssentialsProduct([mockProduct] as any[], 'essentials_ai_yearly');
+    const result = hydrateEssentialsProduct([mockProduct] as any[], 'essentials_ai_yearly');
 
+    expect(result).toBe(mockProduct);
     expect(resolveEssentialsProduct).toHaveBeenCalledWith(
       [mockProduct],
       'essentials_ai_yearly',
@@ -472,8 +473,9 @@ describe('hydrateEssentialsProduct', () => {
   it('does not update store when no product is resolved', () => {
     (resolveEssentialsProduct as jest.Mock).mockReturnValue(undefined);
 
-    hydrateEssentialsProduct([], 'nonexistent-key');
+    const result = hydrateEssentialsProduct([], 'nonexistent-key');
 
+    expect(result).toBeUndefined();
     expect(resolveEssentialsProduct).toHaveBeenCalledWith([], 'nonexistent-key');
     expect(mockSetFormData).not.toHaveBeenCalled();
   });
@@ -521,5 +523,24 @@ describe('hydrateEssentialsProduct', () => {
       DataStoreKey.AcademySelection,
       { selectedProduct },
     );
+  });
+
+  // The checkout intent stores the SSP product slug, while URLs carry the lookup key; both must resolve.
+  it.each([
+    ['lookup key from the URL', 'essentials_ai_yearly', true],
+    ['slug from the checkout intent', 'ai-academy-yearly', true],
+    ['partial key', 'essentials_ai', false],
+    ['empty key', '', false],
+  ])('with the real resolver, matches only an exact %s', (_label, key, shouldMatch) => {
+    const products = [
+      { name: 'AI', slug: 'ai-academy-yearly', lookupKey: 'essentials_ai_yearly' },
+      { name: 'Data', slug: 'data-academy-yearly', lookupKey: 'essentials_data_yearly' },
+    ];
+    const actual = jest.requireActual('@/utils/resolveEssentialsProduct');
+    (resolveEssentialsProduct as jest.Mock).mockImplementationOnce(actual.resolveEssentialsProduct);
+
+    const result = hydrateEssentialsProduct(products as any[], key);
+
+    expect(result).toBe(shouldMatch ? products[0] : undefined);
   });
 });

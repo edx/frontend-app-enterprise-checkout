@@ -1237,6 +1237,20 @@ describe('PlanDetailsPage – Essentials invalid product', () => {
     );
   });
 
+  it('uses COMPARE_ENTERPRISE_PLANS_URL from config for the plans link when set', () => {
+    (getConfig as jest.Mock).mockReturnValue({
+      ...getConfig(),
+      COMPARE_ENTERPRISE_PLANS_URL: 'https://compare.example.com',
+    });
+
+    renderStepperRoute('/essentials/plan-details');
+
+    expect(screen.getByRole('link', { name: 'View Subscription Plans' })).toHaveAttribute(
+      'href',
+      'https://compare.example.com',
+    );
+  });
+
   it('does not render the stepper, form elements, purchase summary or sidebar', () => {
     renderStepperRoute('/essentials/plan-details');
 

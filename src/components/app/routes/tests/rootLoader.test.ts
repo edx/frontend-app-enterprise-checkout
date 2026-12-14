@@ -170,13 +170,13 @@ describe('makeRootLoader (rootLoader) tests', () => {
       request: makeRequest(`${EssentialsPageRoute.AccountDetails}?product_key=${ESSENTIALS_LOOKUP_KEY}`),
     } as any);
 
-    // Assert: redirect to Essentials PlanDetails
+    // Assert: redirect to Essentials PlanDetails, keeping product_key
     expect(result).not.toBeNull();
     const res = result as any;
 
     expect(res.status).toBe(302);
     expect(res.headers.get('Location')).toBe(
-      EssentialsPageRoute.PlanDetails,
+      `${EssentialsPageRoute.PlanDetails}?product_key=${ESSENTIALS_LOOKUP_KEY}`,
     );
   });
 
@@ -291,7 +291,9 @@ describe('makeRootLoader (rootLoader) tests', () => {
     expect(result).not.toBeNull();
     const res = result as any;
     expect(res.status).toBe(302);
-    expect(res.headers.get('Location')).toBe(EssentialsPageRoute.PlanDetails);
+    expect(res.headers.get('Location')).toBe(
+      `${EssentialsPageRoute.PlanDetails}?product_key=${ESSENTIALS_LOOKUP_KEY}`,
+    );
   });
 
   it('returns null when authenticated and no successful/expired intent (in-progress), but still populates form fields', async () => {
@@ -650,13 +652,16 @@ describe('makeRootLoader (rootLoader) tests', () => {
         FEATURE_SELF_SERVICE_SITE_KEY: null,
       });
       (hydrateEssentialsProduct as jest.Mock).mockReturnValue(undefined);
+      ensureSpy.mockImplementation((queryOptions: any) => Promise.resolve(
+        queryOptions?.queryKey?.[0] === 'ssp-products' ? { data: [validProduct] } : { checkoutIntent: null },
+      ));
       mockStoreState();
     });
 
     it('flags an invalid product_key on Essentials Plan Details without redirecting', async () => {
       const result = await runLoader(`${EssentialsPageRoute.PlanDetails}?product_key=${INVALID_PRODUCT_KEY}`);
 
-      expect(hydrateEssentialsProduct).toHaveBeenCalledWith([], INVALID_PRODUCT_KEY);
+      expect(hydrateEssentialsProduct).toHaveBeenCalledWith([validProduct], INVALID_PRODUCT_KEY);
       expect(mockSetIsEssentialsProductInvalid).toHaveBeenCalledWith(true);
       expect(result).toBeNull();
     });
@@ -726,6 +731,39 @@ describe('makeRootLoader (rootLoader) tests', () => {
       );
     });
 
+    it('redirects Plan Details subroutes with an invalid product_key to Plan Details, keeping the query string', async () => {
+      const result = await runLoader(
+        `${EssentialsPageRoute.PlanDetails}/register?product_key=${INVALID_PRODUCT_KEY}`,
+      ) as any;
+
+      expect(result.headers.get('Location')).toBe(
+        `${EssentialsPageRoute.PlanDetails}?product_key=${INVALID_PRODUCT_KEY}`,
+      );
+    });
+
+    it.each([
+      ['valid', ESSENTIALS_LOOKUP_KEY],
+      ['invalid', INVALID_PRODUCT_KEY],
+    ])('keeps a %s product_key when redirecting unauthenticated users off a protected Essentials step', async (_label, key) => {
+      const result = await runLoader(`${EssentialsPageRoute.BillingDetails}?product_key=${key}`) as any;
+
+      expect(result.headers.get('Location')).toBe(`${EssentialsPageRoute.PlanDetails}?product_key=${key}`);
+    });
+
+    it('keeps an invalid product_key when redirecting an expired intent, so the error page is shown', async () => {
+      (authMod.getAuthenticatedUser as jest.Mock).mockReturnValue({ userId: 1, username: 'alice' });
+      (utilsMod.determineExistingCheckoutIntentState as jest.Mock).mockReturnValue({
+        existingSuccessfulCheckoutIntent: false,
+        expiredCheckoutIntent: true,
+      });
+
+      const result = await runLoader(`${EssentialsPageRoute.AccountDetails}?product_key=${INVALID_PRODUCT_KEY}`) as any;
+
+      expect(result.headers.get('Location')).toBe(
+        `${EssentialsPageRoute.PlanDetails}?product_key=${INVALID_PRODUCT_KEY}`,
+      );
+    });
+
     it('redirects unauthenticated users on the Essentials base path to Plan Details', async () => {
       const result = await runLoader(`${EssentialsPageRoute.Base}?product_key=${INVALID_PRODUCT_KEY}`) as any;
 
@@ -775,6 +813,18 @@ describe('makeRootLoader (rootLoader) tests', () => {
       await runLoader(`${EssentialsPageRoute.PlanDetails}?product_key=${INVALID_PRODUCT_KEY}`);
 
       expect(mockSetIsEssentialsProductInvalid).toHaveBeenCalledWith(false);
+    });
+
+    it('does not flag the product and logs an error when the SSP products list is empty', async () => {
+      ensureSpy.mockImplementation((queryOptions: any) => Promise.resolve(
+        queryOptions?.queryKey?.[0] === 'ssp-products' ? { data: [] } : { checkoutIntent: null },
+      ));
+
+      const result = await runLoader(`${EssentialsPageRoute.PlanDetails}?product_key=${ESSENTIALS_LOOKUP_KEY}`);
+
+      expect(mockSetIsEssentialsProductInvalid).toHaveBeenCalledWith(false);
+      expect(logError).toHaveBeenCalledWith('SSP products response was empty in root loader');
+      expect(result).toBeNull();
     });
   });
 });
