@@ -124,6 +124,8 @@ declare global {
     setProductLookupKey(productLookupKey: string): void;
     sspProductSlug: string;
     setSspProductSlug(slug: string): void;
+    isEssentialsProductInvalid: boolean;
+    setIsEssentialsProductInvalid(isEssentialsProductInvalid: boolean): void;
     checkoutSessionClientSecret: string | undefined;
     checkoutSessionStatus: {
       type: StripeCheckoutStatus['type'] | null,
